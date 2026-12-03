@@ -2,24 +2,30 @@
 [![Code Coverage][cov-img]][cov-url]
 [![Code Quality][qlty-img]][qlty-url]
 
-# haraka-tld
+# @haraka/tld
 
 Haraka TLD utilities
 
 ## Installation
 
 ```sh
-npm install haraka-tld
+npm install @haraka/tld
 ```
 
 ## Usage
 
 ```js
-const tlds = require('haraka-tld')
+import * as tlds from '@haraka/tld'
+
+await tlds.ready
 if (tlds.get_organizational_domain('mail.example.com') === 'example.com') {
   // do something
 }
 ```
+
+The package is ESM and requires Node 24+. CommonJS code can still `require('@haraka/tld')`.
+
+The lists load from disk when the module is imported; `ready` resolves once they're loaded and rejects if any list is empty.
 
 ## Functions exported
 
@@ -38,9 +44,9 @@ get_organizational_domain('mail.example.com'); // -> example.com
 ### Haraka usage example:
 
 ```js
-const tlds = require('haraka-tld')
-const from_dom = tlds.get_organizational_domain(connection.transaction.mail_from.host)
-const to_dom = tlds.get_organizational_domain(connection.transaction.rcpt_to.host)
+import { get_organizational_domain } from '@haraka/tld'
+const from_dom = get_organizational_domain(connection.transaction.mail_from.host)
+const to_dom = get_organizational_domain(connection.transaction.rcpt_to.host)
 if (from_dom == to_dom) {
   // the envelope sender domain matches the envelope receiver domain
   // eg: root@mail.example.com would match sysadmin@example.com
@@ -94,6 +100,8 @@ returns:
 
 `top_level_tlds`, `two_level_tlds`, and `three_level_tlds` are `Set`s;
 `public_suffix_list` is a `Map`. Use `.has(name)` for membership checks.
+
+The PSL is checked for updates every 15 days, and a reload replaces the `Map`. Read `tlds.public_suffix_list` (or the imported binding) each time rather than keeping a reference to it.
 
 ## The following files are included
 

@@ -4,6 +4,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Unreleased
 
+### [2.0.0] - 2026-12-03
+
+- change: publish as @haraka/tld
+- change: convert to ESM, require Node 24+
+- change: exports map; no deep imports
+- feat: .d.ts generated from JSDoc
+- feat(update): updatePSLfile accepts opts.dest
+- doc(README): show the ESM import
+
 ### [1.3.7] - 2026-11-03
 
 - chore: update TLD files
@@ -266,3 +275,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 [1.3.5]: https://github.com/haraka/haraka-tld/releases/tag/v1.3.5
 [1.3.6]: https://github.com/haraka/haraka-tld/releases/tag/v1.3.6
 [1.3.7]: https://github.com/haraka/haraka-tld/releases/tag/v1.3.7
+[2.0.0]: https://github.com/haraka/haraka-tld/releases/tag/v2.0.0
