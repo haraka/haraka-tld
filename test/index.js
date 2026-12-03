@@ -1,9 +1,8 @@
-'use strict'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { before, describe, it } from 'node:test'
 
-const assert = require('node:assert/strict')
-const { before, describe, it } = require('node:test')
-
-const tlds = require('../index')
+import * as tlds from '../index.js'
 
 before(async () => {
   await tlds.ready
@@ -211,7 +210,6 @@ describe('reload safety (best-effort, no throw)', () => {
     tlds.public_suffix_list.set(sentinel, [])
     const before = tlds.public_suffix_list
 
-    const fs = require('node:fs')
     const orig = fs.createReadStream
     fs.createReadStream = () => {
       throw new Error('synthetic I/O failure')
@@ -232,7 +230,6 @@ describe('reload safety (best-effort, no throw)', () => {
     tlds.top_level_tlds.add(sentinel)
     const before = tlds.top_level_tlds
 
-    const fs = require('node:fs')
     const orig = fs.createReadStream
     fs.createReadStream = () => {
       throw new Error('synthetic I/O failure')
@@ -248,25 +245,34 @@ describe('reload safety (best-effort, no throw)', () => {
     tlds.top_level_tlds.delete(sentinel)
   })
 
+  // the exports are read-only bindings, so shrink the loaded list in place
   it('skips PSL reload when size drifts > 10%', async () => {
-    const saved = tlds.public_suffix_list
-    tlds.public_suffix_list = new Map([['only.example', []]])
+    const list = tlds.public_suffix_list
+    const saved = [...list]
+    list.clear()
+    list.set('only.example', [])
     try {
       await tlds.load_public_suffix_list()
-      assert.equal(tlds.public_suffix_list.size, 1, 'skipped reload must not mutate')
+      assert.equal(tlds.public_suffix_list, list)
+      assert.equal(list.size, 1, 'skipped reload must not mutate')
     } finally {
-      tlds.public_suffix_list = saved
+      list.clear()
+      for (const [k, v] of saved) list.set(k, v)
     }
   })
 
   it('skips TLD reload when size drifts > 10%', async () => {
-    const saved = tlds.top_level_tlds
-    tlds.top_level_tlds = new Set(['only-one'])
+    const set = tlds.top_level_tlds
+    const saved = [...set]
+    set.clear()
+    set.add('only-one')
     try {
       await tlds.load_tld_files()
-      assert.equal(tlds.top_level_tlds.size, 1, 'skipped reload must not mutate')
+      assert.equal(tlds.top_level_tlds, set)
+      assert.equal(set.size, 1, 'skipped reload must not mutate')
     } finally {
-      tlds.top_level_tlds = saved
+      set.clear()
+      for (const t of saved) set.add(t)
     }
   })
 })

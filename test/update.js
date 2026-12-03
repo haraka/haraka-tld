@@ -1,12 +1,10 @@
-'use strict'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import fsPromises from 'node:fs/promises'
+import path from 'node:path'
+import { describe, it, after } from 'node:test'
 
-const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const fsPromises = require('node:fs/promises')
-const path = require('node:path')
-const { describe, it, after } = require('node:test')
-
-const update = require('../lib/update')
+import * as update from '../lib/update.js'
 
 const mockFetch =
   ({ status = 200, body = '' } = {}) =>
@@ -145,20 +143,10 @@ describe('updatePSLfile', () => {
       if (nthCall === 1) return new Response('', { status: 200 })
       return new Response('updated\n', { status: 200 })
     }
-    // Point download at a fixture path so we don't clobber the real PSL.
-    // updatePSLfile hardcodes pslFile internally, so we exercise isRemoteNewer
-    // and download independently above; this test verifies the composition.
-    const origDownload = update.download
-    let downloadCalled = false
-    update.download = async () => {
-      downloadCalled = true
-    }
-    try {
-      const res = await update.updatePSLfile({ fetch: fakeFetch })
-      assert.equal(res, true)
-      assert.equal(downloadCalled, true)
-    } finally {
-      update.download = origDownload
-    }
+    const dest = path.join('test', 'fixtures', 'download-test')
+    const res = await update.updatePSLfile({ fetch: fakeFetch, dest })
+    assert.equal(res, true)
+    assert.equal(nthCall, 2)
+    assert.equal(fs.readFileSync(dest, 'utf8'), 'updated\n')
   })
 })

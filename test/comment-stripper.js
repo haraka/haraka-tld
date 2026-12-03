@@ -1,12 +1,10 @@
-'use strict'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { describe, it } from 'node:test'
+import { finished } from 'node:stream/promises'
 
-const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const path = require('node:path')
-const { describe, it } = require('node:test')
-const { finished } = require('node:stream/promises')
-
-const CommentStripper = require('../lib/comment-stripper')
+import CommentStripper from '../lib/comment-stripper.js'
 
 const rawFile = path.resolve('test', 'fixtures', 'raw')
 const outFile = path.resolve('test', 'fixtures', 'out')
