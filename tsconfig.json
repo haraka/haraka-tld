@@ -3,6 +3,7 @@
     "allowJs": true,
     "declaration": true,
     "emitDeclarationOnly": true,
+    "strict": true,
     "module": "nodenext",
     "target": "es2024",
     "rootDir": ".",

@@ -4,6 +4,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Unreleased
 
+### [2.0.1] - 2026-12-03
+
+- fix: a failed load isn't an unhandled rejection
+- build: double-quote coverage globs (Windows)
+- build(types): emit declarations with strict
+
 ### [2.0.0] - 2026-12-03
 
 - change: publish as @haraka/tld
@@ -276,3 +282,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 [1.3.6]: https://github.com/haraka/haraka-tld/releases/tag/v1.3.6
 [1.3.7]: https://github.com/haraka/haraka-tld/releases/tag/v1.3.7
 [2.0.0]: https://github.com/haraka/haraka-tld/releases/tag/v2.0.0
+[2.0.1]: https://github.com/haraka/haraka-tld/releases/tag/v2.0.1
