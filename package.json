@@ -1,6 +1,6 @@
 {
   "name": "@haraka/tld",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Haraka TLD utilities",
   "main": "./index.js",
   "files": [
@@ -19,8 +19,8 @@
     "prettier:fix": "npx prettier . --write --log-level=warn",
     "qlty": "qlty smells --all",
     "test": "npm run test:types && node --test test/*.js",
-    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include='index.js' --test-coverage-include='lib/*.js' test/*.js",
-    "test:coverage:lcov": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-include='index.js' --test-coverage-include='lib/*.js' --test-reporter=lcov --test-reporter-destination=coverage/lcov.info test/*.js",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"index.js\" --test-coverage-include=\"lib/*.js\" test/*.js",
+    "test:coverage:lcov": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-include=\"index.js\" --test-coverage-include=\"lib/*.js\" --test-reporter=lcov --test-reporter-destination=coverage/lcov.info test/*.js",
     "versions": "npx npm-dep-mgr check",
     "versions:fix": "npx npm-dep-mgr update",
     "test:types": "npm run types && tsc -p test/types",

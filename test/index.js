@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { before, describe, it } from 'node:test'
 
 import * as tlds from '../index.js'
@@ -302,4 +305,21 @@ describe('asParts', () => {
       assert.deepEqual(tlds.asParts(host), part)
     })
   }
+})
+
+describe('ready', () => {
+  it('a failed initial load is not an unhandled rejection', () => {
+    // a copy without its etc/ lists, imported from a directory without one
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tld-'))
+    try {
+      fs.cpSync('index.js', path.join(dir, 'index.js'))
+      fs.cpSync('lib', path.join(dir, 'lib'), { recursive: true })
+      fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}')
+      const r = spawnSync(process.execPath, ['-e', "import('./index.js')"], { cwd: dir, encoding: 'utf8' })
+      assert.equal(r.status, 0, r.stderr)
+      assert.match(r.stdout, /initial load failed/)
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+  })
 })

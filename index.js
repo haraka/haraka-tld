@@ -337,9 +337,13 @@ export const ready = (async () => {
     two_level_tlds.size === 0 ||
     three_level_tlds.size === 0
   ) {
-    throw new Error('haraka-tld initial load failed: one or more lists are empty')
+    throw new Error('@haraka/tld initial load failed: one or more lists are empty')
   }
 })()
+
+// an importer that never awaits ready mustn't be stopped by an unhandled
+// rejection; awaiting callers still get it
+ready.catch((err) => logger.log(err.message))
 
 // every 15 days, check for an update. If updated, reload the PSL.
 // The catch is only for update.updatePSLfile (HTTP/disk); load_public_suffix_list
