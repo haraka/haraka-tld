@@ -1,7 +1,6 @@
+import cluster from 'node:cluster'
 import fs from 'node:fs'
-import fsp from 'node:fs/promises'
 import path from 'node:path'
-import readline from 'node:readline'
 import { domainToASCII, domainToUnicode } from 'node:url'
 
 import * as update from './lib/update.js'
@@ -205,9 +204,9 @@ const within_tolerance = (next_size, current_size, label) => {
   return true
 }
 
-const build_psl_map = async () => {
+const build_psl_map = () => {
   // Parsing rules: http://publicsuffix.org/list/
-  const entries = await load_list_from_file('public-suffix-list')
+  const entries = read_list(psl_path())
   /** @type {Map<string, unknown[]>} */
   const next = new Map()
   for (const entry of entries) {
@@ -221,15 +220,10 @@ const build_psl_map = async () => {
   return next
 }
 
-/**
- * Reload the Public Suffix List from disk. Best-effort: a failed, empty, or
- * truncated load logs and keeps the existing list.
- * @returns {Promise<void>}
- */
-export const load_public_suffix_list = async () => {
+const reload_psl = () => {
   let next
   try {
-    next = await build_psl_map()
+    next = build_psl_map()
   } catch (err) {
     logger.log(`public-suffix-list reload failed: ${/** @type {Error} */ (err).message}; keeping existing`)
     return
@@ -244,13 +238,17 @@ export const load_public_suffix_list = async () => {
   logger.log(`loaded Public Suffixes: ${next.size} `)
 }
 
-const build_tld_sets = async () => {
-  const [top, two, three, extra] = await Promise.all([
-    load_list_from_file('top-level-tlds'),
-    load_list_from_file('two-level-tlds'),
-    load_list_from_file('three-level-tlds'),
-    load_list_from_file('extra-tlds'),
-  ])
+/**
+ * Reload the Public Suffix List from disk. Best-effort: a failed, empty, or
+ * truncated load logs and keeps the existing list.
+ * @returns {Promise<void>}
+ */
+export const load_public_suffix_list = async () => reload_psl()
+
+const build_tld_sets = () => {
+  const [top, two, three, extra] = ['top-level-tlds', 'two-level-tlds', 'three-level-tlds', 'extra-tlds'].map((name) =>
+    read_list(list_path(name)),
+  )
 
   const sets = { top: new Set(top), two: new Set(two), three: new Set(three) }
   for (const tld of extra) {
@@ -279,15 +277,10 @@ const replacement = (level, next, current) => {
   return next
 }
 
-/**
- * Reload the TLD lists from disk. Best-effort: a failed load keeps all lists,
- * and an empty or truncated list keeps that list.
- * @returns {Promise<void>}
- */
-export const load_tld_files = async () => {
+const reload_tld_files = () => {
   let next
   try {
-    next = await build_tld_sets()
+    next = build_tld_sets()
   } catch (err) {
     logger.log(`tld files reload failed: ${/** @type {Error} */ (err).message}; keeping existing`)
     return
@@ -300,62 +293,76 @@ export const load_tld_files = async () => {
   logger.log(`loaded TLD files: 1=${next.top.size} 2=${next.two.size} 3=${next.three.size}`)
 }
 
+/**
+ * Reload the TLD lists from disk. Best-effort: a failed load keeps all lists,
+ * and an empty or truncated list keeps that list.
+ * @returns {Promise<void>}
+ */
+export const load_tld_files = async () => reload_tld_files()
+
 /** @param {string} name */
-const load_list_from_file = async (name) => {
-  let filePath = path.resolve(import.meta.dirname, 'etc', name)
-  try {
-    await fsp.access(filePath)
-  } catch {
-    // not loaded by Haraka, use local path
-    filePath = path.resolve('etc', name)
-  }
+const list_path = (name) => {
+  const filePath = path.resolve(import.meta.dirname, 'etc', name)
+  if (fs.existsSync(filePath)) return filePath
+  // not loaded by Haraka, use local path
+  return path.resolve('etc', name)
+}
 
+// a writable home for the refreshed PSL, for installs where the package directory isn't (#107)
+const refresh_dir = process.env.HARAKA_TLD_DIR ? path.resolve(process.env.HARAKA_TLD_DIR) : undefined
+const refreshed_psl = refresh_dir && path.join(refresh_dir, 'public-suffix-list')
+
+const psl_path = () => (refreshed_psl && fs.existsSync(refreshed_psl) ? refreshed_psl : list_path('public-suffix-list'))
+
+/** @param {string} filePath */
+const read_list = (filePath) => {
   const result = []
-  const rl = readline.createInterface({ input: fs.createReadStream(filePath), crlfDelay: Infinity })
-
-  for await (const line of rl) {
+  for (const line of fs.readFileSync(filePath, 'utf8').split('\n')) {
     const trimmed = line.trim()
     if (!trimmed || regex.comment.test(trimmed)) continue
     result.push(trimmed.toLowerCase())
   }
-
   return result
 }
 
-// reloads are best-effort and only log, so this is the one place an initial
-// load failure surfaces
+// Loaded synchronously, so the lists are complete once the import returns.
+reload_tld_files()
+reload_psl()
+
 /**
- * Settles once the lists are loaded; await it before use. Rejects if any list is empty.
+ * Already settled: resolves when every list loaded, rejects if any is empty.
+ * The lists are loaded once the import returns, so awaiting it is optional.
  * @type {Promise<void>}
  */
-export const ready = (async () => {
-  await load_tld_files()
-  await load_public_suffix_list()
-  if (
-    public_suffix_list.size === 0 ||
-    top_level_tlds.size === 0 ||
-    two_level_tlds.size === 0 ||
-    three_level_tlds.size === 0
-  ) {
-    throw new Error('@haraka/tld initial load failed: one or more lists are empty')
-  }
-})()
+export const ready =
+  public_suffix_list.size && top_level_tlds.size && two_level_tlds.size && three_level_tlds.size
+    ? Promise.resolve()
+    : Promise.reject(new Error('@haraka/tld initial load failed: one or more lists are empty'))
 
 // an importer that never awaits ready mustn't be stopped by an unhandled
 // rejection; awaiting callers still get it
 ready.catch((err) => logger.log(err.message))
 
-// every 15 days, check for an update. If updated, reload the PSL.
-// The catch is only for update.updatePSLfile (HTTP/disk); load_public_suffix_list
-// is best-effort and never throws.
-setInterval(
-  async () => {
-    try {
-      const updated = await update.updatePSLfile()
-      if (updated) await load_public_suffix_list()
-    } catch (err) {
-      logger.log(`PSL update check failed: ${/** @type {Error} */ (err).message}`)
-    }
-  },
-  15 * 86400 * 1000,
-).unref()
+const refresh_psl = async () => {
+  try {
+    const updated = await update.updatePSLfile({ dest: refreshed_psl })
+    if (updated) reload_psl()
+  } catch (err) {
+    logger.log(`PSL update check failed: ${/** @type {Error} */ (err).message}`)
+  }
+}
+
+// One download per host: the cluster primary refreshes the file every 15 days
+// and workers reload it when it's replaced.
+if (cluster.isPrimary) {
+  setInterval(refresh_psl, 15 * 86400 * 1000).unref()
+} else {
+  const psl_file = refreshed_psl ?? list_path('public-suffix-list')
+  try {
+    fs.watch(path.dirname(psl_file), { persistent: false }, (event, filename) => {
+      if (filename === path.basename(psl_file)) reload_psl()
+    })
+  } catch (err) {
+    logger.log(`PSL watch failed: ${/** @type {Error} */ (err).message}`)
+  }
+}

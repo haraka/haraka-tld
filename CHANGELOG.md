@@ -4,6 +4,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Unreleased
 
+### [2.1.0] - 2026-12-11
+
+- change: load the lists synchronously on import
+- feat: HARAKA_TLD_DIR holds the updated PSL #107
+- change: only the cluster primary downloads the PSL
+- feat: workers reload the PSL when it's replaced
+- chore: prettier ignores the agent docs
+
 ### [2.0.1] - 2026-12-03
 
 - fix: a failed load isn't an unhandled rejection
@@ -283,3 +291,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 [1.3.7]: https://github.com/haraka/haraka-tld/releases/tag/v1.3.7
 [2.0.0]: https://github.com/haraka/haraka-tld/releases/tag/v2.0.0
 [2.0.1]: https://github.com/haraka/haraka-tld/releases/tag/v2.0.1
+[2.1.0]: https://github.com/haraka/haraka-tld/releases/tag/v2.1.0

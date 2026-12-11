@@ -213,14 +213,14 @@ describe('reload safety (best-effort, no throw)', () => {
     tlds.public_suffix_list.set(sentinel, [])
     const before = tlds.public_suffix_list
 
-    const orig = fs.createReadStream
-    fs.createReadStream = () => {
+    const orig = fs.readFileSync
+    fs.readFileSync = () => {
       throw new Error('synthetic I/O failure')
     }
     try {
       await tlds.load_public_suffix_list()
     } finally {
-      fs.createReadStream = orig
+      fs.readFileSync = orig
     }
 
     assert.equal(tlds.public_suffix_list, before)
@@ -233,14 +233,14 @@ describe('reload safety (best-effort, no throw)', () => {
     tlds.top_level_tlds.add(sentinel)
     const before = tlds.top_level_tlds
 
-    const orig = fs.createReadStream
-    fs.createReadStream = () => {
+    const orig = fs.readFileSync
+    fs.readFileSync = () => {
       throw new Error('synthetic I/O failure')
     }
     try {
       await tlds.load_tld_files()
     } finally {
-      fs.createReadStream = orig
+      fs.readFileSync = orig
     }
 
     assert.equal(tlds.top_level_tlds, before)

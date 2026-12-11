@@ -17,7 +17,6 @@ npm install @haraka/tld
 ```js
 import * as tlds from '@haraka/tld'
 
-await tlds.ready
 if (tlds.get_organizational_domain('mail.example.com') === 'example.com') {
   // do something
 }
@@ -25,7 +24,7 @@ if (tlds.get_organizational_domain('mail.example.com') === 'example.com') {
 
 The package is ESM and requires Node 24+. CommonJS code can still `require('@haraka/tld')`.
 
-The lists load from disk when the module is imported; `ready` resolves once they're loaded and rejects if any list is empty.
+The lists are loaded from disk by the time the import returns. `ready` is already settled: it resolves when every list loaded and rejects if any list is empty.
 
 ## Functions exported
 
@@ -102,6 +101,12 @@ returns:
 `public_suffix_list` is a `Map`. Use `.has(name)` for membership checks.
 
 The PSL is checked for updates every 15 days, and a reload replaces the `Map`. Read `tlds.public_suffix_list` (or the imported binding) each time rather than keeping a reference to it.
+
+### PSL updates
+
+The cluster primary (or a process that isn't clustered) downloads the update, so a host fetches the list once per cycle. Cluster workers reload the list when the primary replaces the file.
+
+By default the updated list replaces the bundled copy in the package's `etc/` directory. When that directory isn't writable, as with a global install run by a Haraka that drops privileges, set `HARAKA_TLD_DIR` to an existing directory the primary can write (e.g. `/var/lib/haraka`). Updates are written there, and the copy there is loaded when it exists, falling back to the bundled list.
 
 ## The following files are included
 
