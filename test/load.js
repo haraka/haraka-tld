@@ -32,6 +32,17 @@ describe('initial load', () => {
     `)
     assert.equal(out, 'true')
   })
+
+  it('writes nothing to stdout', () => {
+    assert.equal(run(`await import(${JSON.stringify(index)})`, { HARAKA_LOGS_SUPPRESS: 'false' }), '')
+  })
+
+  it('a later reload still logs', () => {
+    const out = run(`const t = await import(${JSON.stringify(index)}); await t.load_public_suffix_list()`, {
+      HARAKA_LOGS_SUPPRESS: 'false',
+    })
+    assert.match(out, /loaded Public Suffixes: \d+/)
+  })
 })
 
 describe('HARAKA_TLD_DIR', () => {

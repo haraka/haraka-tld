@@ -4,6 +4,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Unreleased
 
+- fix: load silently on import
+
 ### [2.1.0] - 2026-12-11
 
 - change: load the lists synchronously on import

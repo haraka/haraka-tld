@@ -220,7 +220,7 @@ const build_psl_map = () => {
   return next
 }
 
-const reload_psl = () => {
+const reload_psl = ({ quiet = false } = {}) => {
   let next
   try {
     next = build_psl_map()
@@ -235,7 +235,7 @@ const reload_psl = () => {
   if (!within_tolerance(next.size, public_suffix_list.size, 'public-suffix-list')) return
 
   public_suffix_list = next
-  logger.log(`loaded Public Suffixes: ${next.size} `)
+  if (!quiet) logger.log(`loaded Public Suffixes: ${next.size} `)
 }
 
 /**
@@ -277,7 +277,7 @@ const replacement = (level, next, current) => {
   return next
 }
 
-const reload_tld_files = () => {
+const reload_tld_files = ({ quiet = false } = {}) => {
   let next
   try {
     next = build_tld_sets()
@@ -290,7 +290,7 @@ const reload_tld_files = () => {
   two_level_tlds = replacement('two', next.two, two_level_tlds)
   three_level_tlds = replacement('three', next.three, three_level_tlds)
 
-  logger.log(`loaded TLD files: 1=${next.top.size} 2=${next.two.size} 3=${next.three.size}`)
+  if (!quiet) logger.log(`loaded TLD files: 1=${next.top.size} 2=${next.two.size} 3=${next.three.size}`)
 }
 
 /**
@@ -326,8 +326,9 @@ const read_list = (filePath) => {
 }
 
 // Loaded synchronously, so the lists are complete once the import returns.
-reload_tld_files()
-reload_psl()
+// Quiet on success: importers' CLIs mustn't print our log lines.
+reload_tld_files({ quiet: true })
+reload_psl({ quiet: true })
 
 /**
  * Already settled: resolves when every list loaded, rejects if any is empty.
