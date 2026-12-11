@@ -4,8 +4,10 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, it } from 'node:test'
+import { pathToFileURL } from 'node:url'
 
-const index = path.resolve(import.meta.dirname, '..', 'index.js')
+// a file URL: import() on Windows rejects an absolute path
+const index = pathToFileURL(path.resolve(import.meta.dirname, '..', 'index.js')).href
 const bundled_psl = path.resolve(import.meta.dirname, '..', 'etc', 'public-suffix-list')
 
 const run = (code, env = {}) => {
