@@ -4,7 +4,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Unreleased
 
-- fix: load silently on import
+### [2.1.1] - 2026-12-11
+
+- fix: load silently on import #109
 
 ### [2.1.0] - 2026-12-11
 
@@ -294,3 +296,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 [2.0.0]: https://github.com/haraka/haraka-tld/releases/tag/v2.0.0
 [2.0.1]: https://github.com/haraka/haraka-tld/releases/tag/v2.0.1
 [2.1.0]: https://github.com/haraka/haraka-tld/releases/tag/v2.1.0
+[2.1.1]: https://github.com/haraka/haraka-tld/releases/tag/v2.1.1
